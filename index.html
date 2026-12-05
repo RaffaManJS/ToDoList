@@ -76,16 +76,16 @@
         tasks.forEach((task) => {
           const listItem = document.createElement("li");
           listItem.className =
-            "flex  flex-wrap justify-between items-center p-5 mb-2 bg-gray-600 rounded-md shadow-lg ";
+            "flex  flex-wrap justify-between items-center p-3 sm:p-5 mb-2 bg-gray-600 rounded-md shadow-lg ";
 
           if (task.isCompleted) {
             listItem.classList.add("line-through", "bg-gray-900");
           }
 
           listItem.innerHTML = `
-  <span></span>
-  <div>
-    <button class="text-blue-500 mr-2 complete-btn" data-id="${task.id}">✔️</button>
+  <span class="flex-1 min-w-0 break-words"></span>
+  <div class="shrink-0">
+    <button class="text-blue-500 mr-2 complete-btn" data-id="${task.id}">✅</button>
     <button class="text-red-500 delete-btn" data-id="${task.id}">❌</button>
     <button class=" ml-2 edit-btn" data-id ="${task.id}">✏️</button>
   </div>
