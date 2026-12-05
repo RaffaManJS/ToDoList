@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <title>ToDoList</title>
+  </head>
+  <body class="bg-gray-800 text-gray-300 p-10">
+    <div class="max-w-xl mx-auto">
+      <form
+        id="todoForm"
+        class="bg-gray-900 flex flex-col p-10 rounded-md shadow-lg mb-10"
+      >
+        <h1 class="text-2xl font-bold mb-6 text-center">Todo List</h1>
+
+        <input
+          type="text"
+          id="taskInput"
+          class="w-full text-center p-2 border-4 rounded-md border-gray-800 mb-4 focus:border-pink-400 focus:outline-hidden"
+          placeholder="New Task"
+          required
+        />
+
+        <button
+          type="submit"
+          class="bg-sky-400 text-blue-950 px-4 py-2 border rounded-md"
+        >
+          Aggiungi 👇
+        </button>
+      </form>
+
+      <ul id="taskList" class="bg-gray-900 p-4 rounded-md empty:hidden"></ul>
+    </div>
+
+    <script>
+      const todoForm = document.getElementById("todoForm");
+      const taskInput = document.getElementById("taskInput");
+      const taskList = document.getElementById("taskList");
+      const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      let editingId = null;
+
+      todoForm.addEventListener("submit", function (event) {
+        event.preventDefault(); // per non far ricaricare la pagina all?invio
+
+        const taskValue = taskInput.value.trim(); // per far si che non ho spazi prima e dopo
+        if (taskValue === "") return;
+
+        const newTask = {
+          // nuova costante che sarà la nuova Task
+          task: taskValue,
+          isCompleted: false,
+          id: generateId(),
+        };
+
+        tasks.push(newTask); // Pusho la nuova Task nella lista tasks
+        renderTasks();
+        taskInput.value = "";
+      });
+
+      function generateId() {
+        return "_" + Math.random().toString(36).substr(2, 9);
+      }
+
+      function saveToStorage() {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+      }
+
+      function renderTasks() {
+        saveToStorage();
+        taskList.innerHTML = "";
+
+        tasks.forEach((task) => {
+          const listItem = document.createElement("li");
+          listItem.className =
+            "flex  flex-wrap justify-between items-center p-5 mb-2 bg-gray-600 rounded-md shadow-lg ";
+
+          if (task.isCompleted) {
+            listItem.classList.add("line-through", "bg-gray-900");
+          }
+
+          listItem.innerHTML = `
+  <span></span>
+  <div>
+    <button class="text-blue-500 mr-2 complete-btn" data-id="${task.id}">✔️</button>
+    <button class="text-red-500 delete-btn" data-id="${task.id}">❌</button>
+    <button class=" ml-2 edit-btn" data-id ="${task.id}">✏️</button>
+  </div>
+`;
+
+          // 2. cerco lo span dentro questo li e ci metto il testo
+          listItem.querySelector("span").textContent = task.task;
+
+          if (task.id === editingId) {
+            const editBox = document.createElement("div"); // creo un div
+            editBox.className = "w-full flex flex-col sm:flex-row gap-2 mt-3 ";
+            editBox.innerHTML = `<input type="text" class ="edit-input flex-1 p-2  rounded-md bg-gray-800 text-gray-100  focus:border-pink-400 focus:outline-hidden focus:border-4" placeholder = "Modifica..">
+                                        <button type="button" class="save-btn bg-sky-400 text-shadow-blue-950 px-4 py-2 border rounded-md hover:bg-sky-300 hover:text-blue-900 cursor-pointer" data-id="${task.id}">Salva</button>
+                                        <button type="button" class="cancel-btn bg-gray-800 text-gray-300 px-4 py-2 border rounded-md hover:bg-gray-700  cursor-pointer">Annulla</button>`;
+
+            // editBox.querySelector("input").value = task.task;
+            listItem.appendChild(editBox);
+          }
+
+          taskList.appendChild(listItem);
+
+          if (task.id === editingId) {
+  listItem.querySelector(".edit-input").focus();  // posiziona il cursore gia nel campo di modifica
+}
+        });
+      }
+
+      taskList.addEventListener("click", (event) => {
+        const target = event.target;
+
+        if (target.classList.contains("delete-btn")) {
+          const taskId = target.dataset.id;
+          deleteTask(taskId);
+        } else if (target.classList.contains("complete-btn")) {
+          const taskId = target.dataset.id;
+          toggleComplete(taskId);
+        } else if (target.classList.contains("edit-btn")) {
+          editingId = target.dataset.id; // mi segno quale attività
+
+          renderTasks(); //ridisegno
+        } else if (target.classList.contains("cancel-btn")) {
+          editingId = null;
+          renderTasks();
+        } else if (target.classList.contains("save-btn")) {
+          const taskId = target.dataset.id;
+          saveTask(taskId);
+        }
+      });
+
+      taskList.addEventListener("keydown", (ebent) => {
+        if (!event.target.classList.contains("edit-input")) return;
+
+        if (event.key === "Enter") {
+          saveTask(editingId);
+        } else if (event.key === "Escape") {  // event.key mi dice quale tasto ho premuto
+          editingId = null;
+          renderTasks();
+        }
+      });
+
+      function deleteTask(taskId) {
+        const taskIndex = tasks.findIndex((task) => task.id === taskId);
+        if (taskIndex !== -1) {
+          tasks.splice(taskIndex, 1);
+          renderTasks();
+        }
+      }
+
+      function toggleComplete(taskId) {
+        const task = tasks.find((task) => task.id === taskId);
+        if (task) {
+          task.isCompleted = !task.isCompleted;
+          renderTasks();
+        }
+      }
+
+      function saveTask(taskId) {
+        const task = tasks.find((task) => task.id === taskId);
+        const input = taskList.querySelector(".edit-input");
+        const newText = input.value.trim();
+
+        if (!task || newText === "") return;
+
+        task.task = newText;
+        editingId = null;
+        renderTasks();
+      }
+
+      renderTasks();
+    </script>
+  </body>
+</html>
